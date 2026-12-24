@@ -1,9 +1,8 @@
 package com.company.costbff.controller;
 
-import com.company.costbff.dto.request.LoginRequest;
-import com.company.costbff.dto.request.ParentSessionRequest;
-import com.company.costbff.dto.response.ApiResponse;
-import com.company.costbff.dto.response.AuthResponse;
+import com.company.costbff.model.dto.request.LoginRequest;
+import com.company.costbff.model.dto.request.ParentSessionRequest;
+import com.company.costbff.model.dto.response.ApiResponse;
 import com.company.costbff.service.AuthProxyService;
 import com.company.costbff.service.CookieService;
 import com.company.costbff.security.SecurityUtils;

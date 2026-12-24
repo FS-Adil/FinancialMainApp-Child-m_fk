@@ -1,4 +1,4 @@
-package com.company.costbff.dto.request;
+package com.company.costbff.model.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
 

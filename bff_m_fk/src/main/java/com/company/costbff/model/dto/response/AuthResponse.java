@@ -1,4 +1,4 @@
-package com.company.costbff.dto.response;
+package com.company.costbff.model.dto.response;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;

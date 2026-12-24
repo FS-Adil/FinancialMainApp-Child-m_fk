@@ -1,4 +1,4 @@
-package com.company.costbff.dto.response;
+package com.company.costbff.model.dto.response;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.AllArgsConstructor;

@@ -1,28 +1,51 @@
-import React, { useMemo } from 'react';
-import { Table, Button } from 'antd';
-import { FileExcelOutlined } from '@ant-design/icons';
+import { Table, Button, Card, Statistic, Row, Col, Tag, Space, Typography } from 'antd';
+import { FileExcelOutlined, WarningOutlined } from '@ant-design/icons';
 import { exportToExcel } from '../../../utils/exportToExcel';
 import { XSSProtection } from '../../../utils/xssProtection';
 
+const { Text } = Typography;
+
 /**
- * Таблица результатов расчета себестоимости остатков
- * 
+ * Таблица результатов расчета себестоимости остатков.
+ *
+ * Все итоги (total.*) приходят с BFF.
+ *
  * @param {Object} props
- * @param {Object} props.data - Данные расчета
- * @param {Function} props.onExport - Функция экспорта
- * @param {boolean} props.loading - Индикатор загрузки
- * @param {Object} props.metaData - Метаданные расчета (опционально)
+ * @param {Array}  props.data
+ * @param {Object} props.total
+ * @param {boolean} props.loading
  */
-const StockCostTable = ({ data, onExport, loading = false, metaData }) => {
-  // Определение колонок таблицы
+const StockCostTable = ({ data = [], total = null, loading = false }) => {
+  const formatNumber = (value, fractionDigits = 2) =>
+    Number(value || 0).toLocaleString('ru-RU', {
+      minimumFractionDigits: fractionDigits,
+      maximumFractionDigits: fractionDigits,
+    });
+
+  const formatCurrency = (value) => `${formatNumber(value, 2)} ₽`;
+
+  /** Рендер «не найдено / пусто» — серым курсивом */
+  const renderOptional = (value) => {
+    if (value === null || value === undefined || value === '') {
+      return <Text type="secondary">—</Text>;
+    }
+    if (value === 'Не найдено') {
+      return (
+        <Tag icon={<WarningOutlined />} color="warning">
+          Не найдено
+        </Tag>
+      );
+    }
+    return XSSProtection.escapeHTML(value);
+  };
+
   const columns = [
     {
       title: 'Наименование',
       dataIndex: 'name',
       key: 'name',
-      width: 300,
+      width: 340,
       fixed: 'left',
-      sorter: (a, b) => (a.name || '').localeCompare(b.name || ''),
       render: (value) => XSSProtection.escapeHTML(value || ''),
     },
     {
@@ -30,187 +53,169 @@ const StockCostTable = ({ data, onExport, loading = false, metaData }) => {
       dataIndex: 'characteristic',
       key: 'characteristic',
       width: 150,
-      render: (value) => XSSProtection.escapeHTML(value || ''),
+      fixed: 'left',
+      render: renderOptional,
     },
     {
       title: 'Партия',
       dataIndex: 'batch',
       key: 'batch',
       width: 150,
-      render: (value) => XSSProtection.escapeHTML(value || ''),
+      fixed: 'left',
+      render: renderOptional,
     },
     {
-      title: 'Единица Измерения',
+      title: 'Категория',
+      dataIndex: 'categories',
+      key: 'categories',
+      width: 130,
+      render: renderOptional,
+    },
+    {
+      title: 'Склад',
+      dataIndex: 'warehouseName',
+      key: 'warehouseName',
+      width: 150,
+      render: renderOptional,
+    },
+    {
+      title: 'Ед. изм.',
       dataIndex: 'measurementUnit',
       key: 'measurementUnit',
-      width: 150,
-      render: (value) => XSSProtection.escapeHTML(value || ''),
+      width: 90,
+      align: 'center',
+      render: (value) => XSSProtection.escapeHTML(value || '—'),
     },
     {
-      title: 'Количество',
+      title: 'Остаток',
       dataIndex: 'quantity',
       key: 'quantity',
-      width: 150,
+      width: 120,
       align: 'right',
-      sorter: (a, b) => (a.quantity || 0) - (b.quantity || 0),
-      render: (value) => (value || 0).toLocaleString('ru-RU', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-      }),
+      render: (value) => formatNumber(value, 3),
     },
-    // {
-    //   title: 'Себестоимость ед.',
-    //   dataIndex: 'unitCost',
-    //   key: 'unitCost',
-    //   width: 180,
-    //   align: 'right',
-    //   sorter: (a, b) => (a.unitCost || 0) - (b.unitCost || 0),
-    //   render: (value) => {
-    //     if (value === undefined || value === null) return '0,00 ₽';
-    //     return `${value.toLocaleString('ru-RU', {
-    //       minimumFractionDigits: 2,
-    //       maximumFractionDigits: 2
-    //     })} ₽`;
-    //   },
-    // },
     {
-      title: 'Себестоимость',
+      title: 'Себест. за ед.',
+      dataIndex: 'unitCost',
+      key: 'unitCost',
+      width: 140,
+      align: 'right',
+      render: (value) => formatCurrency(value),
+    },
+    {
+      title: 'Общая себестоимость',
       dataIndex: 'cost',
       key: 'cost',
-      width: 200,
+      width: 180,
       align: 'right',
-      sorter: (a, b) => (a.cost || 0) - (b.cost || 0),
-      render: (value) => {
-        if (value === undefined || value === null) return '0,00 ₽';
-        return `${value.toLocaleString('ru-RU', {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2
-        })} ₽`;
-      },
+      render: (value) => <strong>{formatCurrency(value)}</strong>,
+    },
+    {
+      title: 'Автозаполнение',
+      dataIndex: 'autoFilling',
+      key: 'autoFilling',
+      width: 140,
+      align: 'center',
+      render: (value) =>
+        value ? <Tag color="blue">{XSSProtection.escapeHTML(value)}</Tag> : '—',
     },
   ];
 
-  // Получение массива данных
-  const getDataArray = () => {
-    if (Array.isArray(data)) return data;
-    if (data?.items && Array.isArray(data.items)) return data.items;
-    if (data?.data && Array.isArray(data.data)) return data.data;
-    return [];
+  /* ---------- Сводные карточки (total) ---------- */
+  const renderSummary = () => {
+    if (!total) return null;
+
+    return (
+      <Row gutter={[12, 12]} style={{ marginBottom: 16 }}>
+        <Col xs={24} sm={12} md={8}>
+          <Card size="small">
+            <Statistic
+              title="Позиций"
+              value={data.length}
+              valueStyle={{ fontSize: 20 }}
+            />
+          </Card>
+        </Col>
+        <Col xs={24} sm={12} md={8}>
+          <Card size="small">
+            <Statistic
+              title="Общий остаток"
+              value={Number(total.totalQuantity || 0)}
+              precision={3}
+              valueStyle={{ fontSize: 20 }}
+            />
+          </Card>
+        </Col>
+        <Col xs={24} sm={12} md={8}>
+          <Card size="small">
+            <Statistic
+              title="Общая себестоимость"
+              value={Number(total.totalCost || 0)}
+              precision={2}
+              suffix="₽"
+              valueStyle={{ fontSize: 20, color: '#1677ff' }}
+            />
+          </Card>
+        </Col>
+      </Row>
+    );
   };
 
-  const dataArray = getDataArray();
-
-  // Вычисление итогов
-  const totals = useMemo(() => {
-    if (!dataArray.length) {
-      return { totalQuantity: 0, totalCost: 0 };
-    }
-    
-    // Если итоги уже предоставлены в data.total
-    if (data?.total) {
-      return data.total;
-    }
-    
-    // Если метаданные предоставлены
-    if (metaData?.totalQuantity !== undefined || metaData?.totalCost !== undefined) {
-      return {
-        totalQuantity: metaData.totalQuantity || 0,
-        totalCost: metaData.totalCost || 0
-      };
-    }
-    
-    // Вычисляем итоги из items
-    return dataArray.reduce((acc, item) => {
-      acc.totalQuantity += item.quantity || 0;
-      acc.totalCost += item.totalCost || 0;
-      return acc;
-    }, { totalQuantity: 0, totalCost: 0 });
-  }, [data, dataArray, metaData]);
-
-  // Футер таблицы с итогами
-  const footer = () => (
-    <div style={{ 
-      display: 'flex', 
-      justifyContent: 'space-between', 
-      alignItems: 'center',
-      fontWeight: 'bold',
-      padding: '8px 0',
-      flexWrap: 'wrap',
-      gap: '8px'
-    }}>
-      <span>ИТОГО по остаткам:</span>
-      <span>
-        Остаток: {totals.totalQuantity.toLocaleString('ru-RU', {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2
-        })}
-      </span>
-      <span>
-        Стоимость остатка: {totals.totalCost.toLocaleString('ru-RU', {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2
-        })} ₽
-      </span>
-      {dataArray.length > 0 && (
-        <span style={{ fontSize: '0.9em', color: '#666' }}>
-          ({dataArray.length} поз.)
-        </span>
-      )}
-    </div>
-  );
-
-  // Если нет данных и нет загрузки, показываем пустое состояние
-  if (!dataArray.length && !loading) {
+  /* ---------- Пустое состояние ---------- */
+  if (!data.length && !loading) {
     return (
-      <div style={{ 
-        padding: '24px',
-        textAlign: 'center',
-        background: '#fafafa',
-        borderRadius: '8px',
-        border: '1px dashed #d9d9d9'
-      }}>
-        <p style={{ margin: 0, color: '#666' }}>
-          Нет данных по остаткам для отображения
-        </p>
+      <div
+        style={{
+          padding: '24px',
+          textAlign: 'center',
+          background: '#fafafa',
+          borderRadius: '8px',
+          border: '1px dashed #d9d9d9',
+        }}
+      >
+        <p style={{ margin: 0, color: '#666' }}>Нет данных для отображения</p>
       </div>
     );
   }
 
   return (
     <div>
-      <div style={{ 
-        marginBottom: 16, 
-        display: 'flex', 
-        justifyContent: 'space-between',
-        alignItems: 'center'
-      }}>
-        <h3 style={{ margin: 0 }}>Детализация остатков</h3>
-        <Button 
-          type="primary" 
+      <div
+        style={{
+          marginBottom: 16,
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: 8,
+        }}
+      >
+        <h3 style={{ margin: 0 }}>Остатки: себестоимость</h3>
+        <Button
+          type="primary"
           icon={<FileExcelOutlined />}
-          onClick={() => exportToExcel(
-            dataArray, 
-            'Остатки'
-          )}
-          disabled={!dataArray.length}
+          onClick={() => exportToExcel(data, 'Остатки')}
+          disabled={!data.length}
         >
           Экспорт в Excel
         </Button>
       </div>
-      
+
+      {renderSummary()}
+
       <Table
         columns={columns}
-        dataSource={dataArray}
+        dataSource={data}
         loading={loading}
-        scroll={{ x: 1100, y: 'calc(100vh - 400px)' }}
+        scroll={{ x: 1700, y: 'calc(100vh - 480px)' }}
         pagination={false}
-        rowKey={(record) => record.nomenclatureCode || record.id || Math.random().toString(36).substr(2, 9)}
-        footer={dataArray.length ? footer : undefined}
+        rowKey={(record) =>
+          record.id ||
+          record.productId ||
+          `${record.name}|${record.batch}|${record.characteristic}`
+        }
         size="middle"
-        bordered
-        locale={{
-          emptyText: 'Нет данных по остаткам'
-        }}
+        locale={{ emptyText: 'Нет данных' }}
       />
     </div>
   );

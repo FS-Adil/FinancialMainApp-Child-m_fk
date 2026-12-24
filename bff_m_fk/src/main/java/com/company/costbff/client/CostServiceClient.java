@@ -1,7 +1,9 @@
 package com.company.costbff.client;
 
-import com.company.costbff.dto.response.SalesCostResponse;
-import com.company.costbff.dto.response.StockCostResponse;
+import com.company.costbff.model.domain.SalesCostDetail;
+import com.company.costbff.model.domain.SalesCostOutputData;
+import com.company.costbff.model.domain.StockCostOutputData;
+import com.company.costbff.model.dto.response.SalesCostData;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -9,6 +11,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -34,7 +37,7 @@ public class CostServiceClient {
     /**
      * Запрос себестоимости продаж
      */
-    public SalesCostResponse getSalesCost(
+    public SalesCostOutputData getSalesCost(
             Long userId,
             String organizationId,
             String role,
@@ -56,7 +59,7 @@ public class CostServiceClient {
                         "endDate", endDate
                 ))
                 .retrieve()
-                .bodyToMono(SalesCostResponse.class)
+                .bodyToMono(SalesCostOutputData.class)
                 .doOnError(error -> log.error("Cost Service error: {}", error.getMessage()))
                 .block();
     }
@@ -64,11 +67,11 @@ public class CostServiceClient {
     /**
      * Запрос себестоимости остатков
      */
-    public StockCostResponse getStockCost(
+    public StockCostOutputData getStockCost(
             Long userId,
             String organizationId,
             String role,
-            String date) {
+            LocalDateTime date) {
 
         log.info("Requesting stock cost from Cost Service: userId={}, orgId={}", userId, organizationId);
 
@@ -82,7 +85,7 @@ public class CostServiceClient {
                         "date", date
                 ))
                 .retrieve()
-                .bodyToMono(StockCostResponse.class)
+                .bodyToMono(StockCostOutputData.class)
                 .doOnError(error -> log.error("Cost Service error: {}", error.getMessage()))
                 .block();
     }

@@ -1,10 +1,11 @@
 package com.company.costbff.controller;
 
-import com.company.costbff.dto.request.SalesCostRequest;
-import com.company.costbff.dto.response.ApiResponse;
-import com.company.costbff.dto.response.SalesCostResponse;
+import com.company.costbff.model.domain.SalesCostDetail;
+import com.company.costbff.model.dto.request.SalesCostRequest;
+import com.company.costbff.model.dto.response.ApiResponse;
+import com.company.costbff.model.dto.response.SalesCostData;
+import com.company.costbff.model.mapper.CostResponseMapper;
 import com.company.costbff.service.SessionService;
-import com.company.costbff.security.SecurityUtils;
 import com.company.costbff.service.SalesCostService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -15,7 +16,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -38,6 +38,7 @@ import java.util.Map;
 public class SalesCostController {
 
     private final SalesCostService salesCostService;
+    private final CostResponseMapper mapper;
     private final SessionService sessionService;
 
     @PostMapping("/sales")
@@ -76,52 +77,22 @@ public class SalesCostController {
                 );
             }
 
-            // Выполняем расчет
-//            SalesCostResponse result = salesCostService.calculate(
-//                    userContext, orgUUID, startDateTime, endDateTime
+            List<SalesCostDetail> salesCostDetails = salesCostService.calculate(
+                    userContext,
+                    orgUUID,
+                    startDateTime,
+                    endDateTime
+            );
 
-            List<Map<String, String>> resultList = new ArrayList<>();
+            if (salesCostDetails.isEmpty()) {
+                return ResponseEntity.ok(ApiResponse.error("Нет данных сервере, обратитесь к поставщику данных!"));
+            }
 
-            resultList.add(Map.of(
-                     "autoFilling", "Да",
-                    "batch", "Без партии",
-                    "categories", "Дёке",
-                    "characteristic", "Без характеристики",
-                    "cost", "-3600.000",
-                    "measurementUnit", "null",
-                    "name", "Döcke STAL PREMIUM Карнизный крюк для желоба короткий (гнутый) D125 (Каштан 8017)",
-                    "number", "ДН00-001377",
-                    "price", "-4500",
-                    "quantity", "-10"
-//                    "refKey", "9f358d54-8e61-11f1-8281-000c29f4122d",
-            ));
-            resultList.add(Map.of(
-                            "autoFilling", "Да",
-                    "batch", "Не найдено",
-                    "categories", "Дёке",
-                    "characteristic", "Не найдено",
-                    "cost", "37573.560000",
-                    "measurementUnit", "шт",
-                    "name", "Döcke STAL PREMIUM Кронштейн желоба карнизный (штампованный) D125 (Каштан 8017)",
-                    "number", "ДН00-004343",
-                    "price", "15590.400000",
-                    "quantity", "116.000"
-//                    "refKey", "f7c1f31e-a218-11f1-8282-000c29f4122d"
-                    ));
-//            result.put("data", Map.of(
-//                    "id", authResult.userId(),
-//                    "email", authResult.email(),
-//                    "role", authResult.role()
-//            ));
-//            response.put("organization", Map.of(
-//                    "id", authResult.organizationId(),
-//                    "name", authResult.organizationName()
-//            ));
-//            response.put("token", sessionId);  // Bearer token
-//            response.put("expiresIn", 1800);    // 30 минут
-//            );
+            SalesCostData data = mapper.toSalesData(
+                    salesCostDetails
+            );
 
-            return ResponseEntity.ok(ApiResponse.success(resultList));
+            return ResponseEntity.ok(ApiResponse.success(data));
 
         } catch (SessionService.SessionNotFoundException e) {
             return ResponseEntity.status(401).body(

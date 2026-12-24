@@ -15,7 +15,7 @@ const { Text } = Typography;
  * @param {Object} props.total
  * @param {boolean} props.loading
  */
-const StockCostTable = ({ data = [], total = null, loading = false }) => {
+const StockCostTable = ({ data = [], total = null, loading = false, organizationName = null}) => {
   const formatNumber = (value, fractionDigits = 2) =>
     Number(value || 0).toLocaleString('ru-RU', {
       minimumFractionDigits: fractionDigits,
@@ -194,7 +194,7 @@ const StockCostTable = ({ data = [], total = null, loading = false }) => {
         <Button
           type="primary"
           icon={<FileExcelOutlined />}
-          onClick={() => exportToExcel(data, 'Остатки')}
+          onClick={() => exportToExcel(data, 'Остатки', organizationName)}
           disabled={!data.length}
         >
           Экспорт в Excel

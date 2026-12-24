@@ -98,6 +98,7 @@ const StockCostTab = () => {
               data={items}
               total={total}
               loading={false}
+              organizationName={getOrganizationName()}
             />
           </Card>
         )}

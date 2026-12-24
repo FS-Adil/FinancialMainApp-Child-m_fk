@@ -119,9 +119,9 @@ const transformDataForExport = (data) => {
   });
 };
 
-const getOrganizationName = (data) => {
+const getOrganizationName = (data, fallbackName) => {
   if (Array.isArray(data) && data[0]?.organization) return data[0].organization;
-  return 'report';
+  return fallbackName || 'report';
 };
 
 const formatDateTime = (date) => {
@@ -132,7 +132,7 @@ const formatDateTime = (date) => {
   );
 };
 
-export const exportToExcel = (data, filename = 'report') => {
+export const exportToExcel = (data, filename = 'report', organizationName = null) => {
   const transformedData = transformDataForExport(data);
 
   // Пустые данные — создаём лист с заголовками, чтобы не падать
@@ -144,7 +144,7 @@ export const exportToExcel = (data, filename = 'report') => {
     transformedData.push(headerRow);
   }
 
-  const orgName = getOrganizationName(data);
+  const orgName = getOrganizationName(data, organizationName);
   const dateTimeStr = formatDateTime(new Date());
   const finalFilename = `${filename}_${orgName}_${dateTimeStr}.xlsx`;
 

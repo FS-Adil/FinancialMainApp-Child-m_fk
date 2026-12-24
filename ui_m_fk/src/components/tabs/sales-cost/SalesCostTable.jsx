@@ -21,7 +21,7 @@ const { Text } = Typography;
  * @param {Object} props.total   - объект total от BFF
  * @param {boolean} props.loading
  */
-const SalesCostTable = ({ data = [], total = null, loading = false }) => {
+const SalesCostTable = ({ data = [], total = null, loading = false, organizationName = null}) => {
   const formatNumber = (value, fractionDigits = 2) =>
     Number(value || 0).toLocaleString('ru-RU', {
       minimumFractionDigits: fractionDigits,
@@ -271,7 +271,7 @@ const SalesCostTable = ({ data = [], total = null, loading = false }) => {
         <Button
           type="primary"
           icon={<FileExcelOutlined />}
-          onClick={() => exportToExcel(data, 'Маржа')}
+          onClick={() => exportToExcel(data, 'Маржа', organizationName)}
           disabled={!data.length}
         >
           Экспорт в Excel
